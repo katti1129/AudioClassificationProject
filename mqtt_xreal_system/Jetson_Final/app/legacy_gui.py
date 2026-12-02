@@ -18,7 +18,7 @@ import usb.core
 from .tuning import Tuning
 from .decision import SirenDecision
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, QCoreApplication
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QApplication,
@@ -560,12 +560,13 @@ def inference_thread():
 # ==========================================
 # 11. メイン関数
 # ==========================================
-def main():
+def main(headless=False):
     global model, is_running, mic
 
-    app = QApplication(sys.argv)
+    app = QCoreApplication(sys.argv) if headless else QApplication(sys.argv)
 
     signal.signal(signal.SIGINT, lambda sig, frame: shutdown(app))
+    signal.signal(signal.SIGTERM, lambda sig, frame: shutdown(app))
 
     print("モデルを読み込んでいます...")
     try:
@@ -615,8 +616,9 @@ def main():
             t_infer.daemon = True
             t_infer.start()
 
-            window = NotificationWindow()
-            window.show()
+            if not headless:
+                window = NotificationWindow()
+                window.show()
 
             sigint_timer = QTimer()
             sigint_timer.timeout.connect(lambda: None)
@@ -631,6 +633,7 @@ def main():
         print("\n\n停止します...")
     except Exception as e:
         print(f"\n[Error] {e}")
+        raise
     finally:
         is_running = False
         time.sleep(0.5)

@@ -16,6 +16,8 @@ class Config:
     measure_latency: bool = False
     latency_onset_threshold: float = 0.01
     latency_quiet_seconds: float = 1.0
+    headless: bool = False
+    control_health_file: Path | None = None
 
 
 def parse_args(argv=None):
@@ -27,6 +29,8 @@ def parse_args(argv=None):
     parser.add_argument("--interval", type=float, default=0.10)
     parser.add_argument("--result-ttl", type=float, default=1.0)
     parser.add_argument("--log-dir", type=Path, default=None, help="Enable CSV logging to this folder")
+    parser.add_argument("--headless", action="store_true", help="Run without a display or desktop login")
+    parser.add_argument("--control-health-file", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--measure-latency", action="store_true", help="Enable isolated-siren latency experiment")
     parser.add_argument("--latency-onset-threshold", type=float, default=.01)
     parser.add_argument("--latency-quiet-seconds", type=float, default=1.0)

@@ -8,10 +8,17 @@ from ..config.config import parse_args
 from ..mqtt.mqtt_bridge import SirenMqttPublisher
 from ..telemetry.experiment_logger import ExperimentLogger
 from .state_relay import StateRelay
+from ..control.health import write_health
+from ..control.detector_lock import detector_lock
 
 
 def main(argv=None):
     config = parse_args(argv)
+    with detector_lock():
+        _run(config)
+
+
+def _run(config):
     # Heavy hardware/ML imports are delayed so --help works on a development PC.
     from . import legacy_gui as gui
     from PySide6.QtWidgets import QLabel
@@ -59,22 +66,30 @@ def main(argv=None):
     gui.NotificationWindow = ConnectedWindow
 
     def publish_loop():
+        next_health = 0
+        last_sent = float("-inf")
         while not stop.is_set():
             sample = relay.snapshot(config.result_ttl, with_measurement=probe is not None)
+            sent = False
             if sample is not None:
                 # Read DOA at publish time, not at start of the 1 s audio window.
                 sample["doa_deg"] = gui.get_current_direction_value()
                 measurement = sample.pop("measurement", None)
                 observer = (lambda stamp, sent, m=measurement: probe.published(m, stamp, sent)) if probe else None
-                publisher.publish_state(**sample, on_published=observer)
+                sent = publisher.publish_state(**sample, on_published=observer)
+                if sent:
+                    last_sent = time.monotonic()
                 logger.submit(dict(sample, timestamp=datetime.now(timezone.utc).isoformat(), mqtt_connected=publisher.connected))
+            if config.control_health_file and time.monotonic() >= next_health:
+                write_health(config.control_health_file, sample is not None and publisher.connected and time.monotonic() - last_sent < 1)
+                next_health = time.monotonic() + .5
             # Expired AI/audio state is never re-stamped and replayed as fresh.
             stop.wait(config.interval)
 
     worker = threading.Thread(target=publish_loop, daemon=True, name="mqtt-state-relay")
     worker.start()
     try:
-        gui.main()
+        gui.main(headless=config.headless)
     finally:
         stop.set()
         worker.join(timeout=2)
