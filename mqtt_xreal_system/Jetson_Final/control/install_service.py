@@ -17,13 +17,21 @@ def quote(value, executable=False):
     return '"' + value + '"'
 
 
+def scalar(value):
+    # User= and WorkingDirectory= do not use ExecStart's shell-style unquoting.
+    value = str(value)
+    if any(c in value for c in "\n\r\0") or value != value.strip() or value.endswith("\\"):
+        raise ValueError("Invalid scalar unit setting")
+    return value.replace("%", "%%")
+
+
 def render(python, repo, model, logs, user, broker="127.0.0.1", port=1883):
     command = [python, "-u", "-m", "mqtt_xreal_system.Jetson_Final.control.service",
                "--model", model, "--log-dir", logs, "--broker", broker, "--port", str(port)]
     return "\n".join([
         "[Unit]", "Description=Beam Pro detector start/stop controller",
         "Wants=network-online.target mosquitto.service", "After=network-online.target mosquitto.service", "",
-        "[Service]", "Type=simple", "User=" + quote(user), "WorkingDirectory=" + quote(repo),
+        "[Service]", "Type=simple", "User=" + scalar(user), "WorkingDirectory=" + scalar(repo),
         "ExecStart=" + " ".join(quote(a, executable=True) for a in command),
         "Environment=PYTHONUNBUFFERED=1", "Restart=on-failure", "RestartSec=3",
         "KillMode=control-group", "TimeoutStopSec=20", "", "[Install]", "WantedBy=multi-user.target", ""])
