@@ -1,0 +1,1 @@
+{"name":"PreferenceStudy.Runtime","references":["Unity.TextMeshPro","Unity.ugui","Unity.InputSystem","Unity.XR.CoreUtils","Unity.XR.XREAL","Unity.RenderPipelines.Universal.Runtime"]}

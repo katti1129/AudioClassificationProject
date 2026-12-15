@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import ttk
 from concurrent.futures import ThreadPoolExecutor
 
-LABELS = {'format':'表示形式','notice_position':'通知位置','arrow_size':'矢印の大きさ',
+LABELS = {'side_style':'左右矢印の案内形式','small_cue':'小さい矢印＋文字','central_mesh':'中央の立体矢印','text_turn_arrow':'文字＋小さな回転矢印','format':'表示形式','notice_position':'通知位置','arrow_size':'矢印の大きさ',
           'arrow_position':'矢印の位置','behind_style':'後方の案内方法','Quiet':'静か','Sound':'その他の音','Siren':'サイレン',
           'front':'正面','left':'左','right':'右','behind':'後方','icon_text':'アイコン＋短い文字','icon':'アイコン','text':'文字',
           'upper_left':'左上','upper_right':'右上','lower_center':'下中央','small':'小','medium':'中','large':'大',
