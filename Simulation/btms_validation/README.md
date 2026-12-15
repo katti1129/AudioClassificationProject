@@ -1,5 +1,41 @@
 # BTMS 単一端部・境界連続性の検証環境
 
+## 60 km/h比較検証（2026-10-29）
+
+`main_moving_wall_60kmh_validation.m` で、元の3つの移動条件を60 km/hにして検査します。
+[MOVING_60KMH_README.md](MOVING_60KMH_README.md) に条件・実行方法・出力と近似の限界を記載しています。
+
+## 低速移動・実WAVの検証版（2026-10-28）
+
+`main_moving_wall_audio_validation.m` でSource移動、Receiver移動、両者移動を実行します。
+[MOVING_WALL_AUDIO_README.md](MOVING_WALL_AUDIO_README.md) に条件、WAV、検査、実行方法を記載しました。
+これは単一壁の**準静的な動的近似**です。厳密な移動BTMS解・複数障害物・本体統合は未完了です。
+
+## 実WAVを通した単一有限壁BTMS（2026-10-28）
+
+入口 `main_finite_wall_audio_validation.m` で、実サイレンと既存の4辺BTMS応答を畳み込み、成分別WAVと境界検査を保存します。
+説明は [FINITE_WALL_AUDIO_README.md](FINITE_WALL_AUDIO_README.md) を参照してください。
+これは実際にBTMSを使用します。ただし静止・単一壁であり、移動・複数障害物・本体への統合は未実装です。
+
+## 実音源の処理段階別診断（2026-10-28）
+
+入口 `main_audio_stage_diagnosis.m` で、入力変換・RMS校正・遅延補間・出力変換を切り分けます。
+結果とCSVの説明は [AUDIO_STAGE_DIAGNOSIS_README.md](AUDIO_STAGE_DIAGNOSIS_README.md) を参照してください。
+本体は変更せず、比較方式を診断コード内だけで置換します。BTMS・移動時の検証ではありません。
+
+## 実音源の基準検証（2026-10-27）
+
+実サイレンWAVの入力処理と静止自由音場を確認する入口 `main_real_audio_validation.m` を追加しました。
+結果と判定基準は [REAL_AUDIO_README.md](REAL_AUDIO_README.md) を参照してください。
+これはBTMS実音源テストに先立つ基準確認であり、有限壁・移動BTMSの検証ではありません。
+
+## 追加検証（2026-10-26）
+
+単一の薄い有限長方形壁について、4辺の一次BTMS回折と有限壁の直接・反射音を合成する検証を追加しました。
+入口は `main_finite_wall_validation.m`、説明は [FINITE_WALL_README.md](FINITE_WALL_README.md) です。
+既存の単一端部計算・テストと本体シミュレーションは変更していません。
+以下は従来の `main_btms_validation.m` の対象範囲と説明です。
+
 ## 目的と現在の範囲
 
 既存シミュレーションを変更せず、直接音・鏡面反射音と、**符号・位相を含む回折応答**を合成したときの境界連続性を検証する独立環境です。

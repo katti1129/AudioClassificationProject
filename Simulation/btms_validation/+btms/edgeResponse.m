@@ -18,7 +18,13 @@ zMin = min(max(zA,g.edgeLimits(1)),g.edgeLimits(2));
 pathLength = @(z) hypot(rs,z-s(3))+hypot(rr,z-r(3));
 out.onset = pathLength(zMin)/cfg.c;
 out.lastArrival = max(pathLength(g.edgeLimits))/cfg.c;
-out.t = (0:ceil(cfg.irDuration*cfg.fs)).'/cfg.fs;
+% Optional delay-aligned bin origin for the moving validation renderer.
+% Default zero preserves ALL stationary calculations. Integrate in physical
+% arrival time; do not shift already quantized bins after integration.
+origin=0;
+if isfield(cfg,'irTimeOriginSec'),origin=cfg.irTimeOriginSec;end
+validateattributes(origin,{'numeric'},{'real','finite','scalar'});
+out.t = origin+(0:ceil(cfg.irDuration*cfg.fs)).'/cfg.fs;
 out.h = zeros(size(out.t));
 out.H = complex(zeros(1,numel(cfg.frequencies)));
 out.frequencies = cfg.frequencies(:).';
