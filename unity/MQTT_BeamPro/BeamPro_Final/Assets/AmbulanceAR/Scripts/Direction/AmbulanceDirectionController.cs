@@ -4,8 +4,11 @@ namespace AmbulanceAR
 {
     public sealed class AmbulanceDirectionController : MonoBehaviour
     {
+        // 【方向】DOA の回転方向を反転するか(マイクアレイの角度の向きとUnityの向きを合わせる)
         public bool invertDoa = true;
+        // 【方向】DOA 0° を頭の正面に合わせるための角度オフセット(°)
         public float doaOffsetDeg = 270;
+        // 【方向】矢印の向きを滑らかにする時定数(秒)
         [Min(0)] public float smoothingSeconds = .12f;
         public Vector3 WorldDirection { get; private set; }
         public bool HasDirection { get; private set; }
@@ -14,6 +17,7 @@ namespace AmbulanceAR
         public static float Normalize360(float angle) => (angle % 360 + 360) % 360;
         public static Vector3 ToWorld(float rawDoa, bool invert, float offset, Quaternion headYaw)
         {
+            // 【方向】DOA → 頭基準の水平方向 → 頭のヨー(水平の向き)でワールド方向に変換
             float radians = Normalize360((invert ? -rawDoa : rawDoa) + offset) * Mathf.Deg2Rad;
             return headYaw * new Vector3(Mathf.Sin(radians), 0, Mathf.Cos(radians));
         }

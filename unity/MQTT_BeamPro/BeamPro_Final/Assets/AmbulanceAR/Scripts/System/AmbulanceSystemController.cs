@@ -11,9 +11,12 @@ namespace AmbulanceAR
         public AmbulanceArrowView arrow;
         public AmbulanceAlertView alert;
         public LatencyMeasurementController latencyMeasurement;
+        [Tooltip("Show START/STOP on the Beam Pro phone display. Editor Simulation never sends commands.")]
+        public bool enableRemoteControl = true;
         [Min(.1f)] public float staleTimeout = 1.5f;
-        [Tooltip("Horizontal half-angle from the camera forward direction, in degrees.")]
-        [Range(1, 89)] public float visibleHalfAngle = 25;
+        [Tooltip("Front guidance half-angle, not optical FOV. Use 45 for four equal 90-degree sectors; rear starts at 135.")]
+        // 【配置】正面 ±この角度(°)なら3D矢印、それより外なら HUD の左右・後方アイコンで案内する
+        [Range(1, 89)] public float visibleHalfAngle = 45;
         public StateFreshness State { get; } = new StateFreshness();
         int lastEpoch = -1;
         bool wasTracked;
@@ -42,6 +45,35 @@ namespace AmbulanceAR
             }
         }
 #endif
+        void Start()
+        {
+            if (!enableRemoteControl || !subscriber || !poses || !poses.head || !alert) return;
+            if (!UnityEngine.EventSystems.EventSystem.current)
+            {
+                var events = new GameObject("Control Event System", typeof(UnityEngine.EventSystems.EventSystem));
+                events.transform.SetParent(transform, false);
+                events.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>().AssignDefaultActions();
+            }
+            var control = gameObject.AddComponent<JetsonControlClient>();
+            control.subscriber = subscriber;
+#if UNITY_EDITOR
+            control.simulation = editorSimulation;
+#endif
+            control.Begin();
+#if UNITY_EDITOR
+            if (editorSimulation)
+            {
+                control.SimulationChanged += running =>
+                {
+                    pauseSimulatedPackets = !running;
+                    State.Clear(); direction.Clear(); alert.ResetState();
+                };
+                control.RequestStart();
+            }
+#endif
+            var panel = gameObject.AddComponent<JetsonPhoneControlPanel>();
+            panel.control = control; panel.Build(alert.warningText.font);
+        }
         void LateUpdate() => ProcessFrame();
 
         public void ProcessFrame()
@@ -60,6 +92,7 @@ namespace AmbulanceAR
             }
             if (simulation)
             {
+                // 【配置】エディタのシミュレーション時だけ、頭の高さを 1.6m に固定する
                 poses.head.localPosition = new Vector3(0, 1.6f, 0);
                 poses.head.localRotation = Quaternion.Euler(0, simulatedHeadYaw, 0);
             }
@@ -100,6 +133,7 @@ namespace AmbulanceAR
             direction.Step(Time.unscaledDeltaTime);
             bool knownDirection = detected && poses.Tracked && direction.HasDirection;
             var cue = knownDirection ? SourceGuidance.Evaluate(direction.WorldDirection, poses.head.forward, poses.head.right, visibleHalfAngle) : DirectionCue.None;
+            // 【配置】前方3D矢印:ヘッドセットの現在位置を基準に置く(配置の式は AmbulanceArrowView.Present)
             arrow.Present(knownDirection && cue == DirectionCue.None, poses.head.position,
                 direction.HasDirection ? direction.WorldDirection : Vector3.forward,
                 State.Current?.confidence_pct ?? 0, Time.unscaledTime);

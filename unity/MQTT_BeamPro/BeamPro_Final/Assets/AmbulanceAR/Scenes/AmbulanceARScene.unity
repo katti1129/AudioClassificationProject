@@ -1290,7 +1290,8 @@ MonoBehaviour:
   alert: {fileID: 574002759}
   latencyMeasurement: {fileID: 931949623}
   staleTimeout: 1.5
-  visibleHalfAngle: 25
+  visibleHalfAngle: 45
+  enableRemoteControl: 1
   editorSimulation: 1
   simulatedDetected: 1
   simulateSilence: 0
@@ -1328,7 +1329,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   invertDoa: 1
-  doaOffsetDeg: 270
+  doaOffsetDeg: 90
   smoothingSeconds: 0.12
 --- !u!114 &931949621
 MonoBehaviour:
@@ -1369,7 +1370,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 931949617}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b9d62fda13b248f3a3546780e022f3c9, type: 3}
   m_Name: 

@@ -44,7 +44,8 @@ namespace AmbulanceAR
 
     public static class SourceGuidance
     {
-        // Horizontal field of view; WorldDirection is already horizontal/yaw compensated.
+        // Head-relative horizontal sectors; 45 degrees gives four equal 90-degree sectors.
+        // This is a guidance threshold, not the optical field of view of the glasses.
         public static DirectionCue Evaluate(Vector3 worldDirection, Vector3 forward, Vector3 right, float halfAngle)
         {
             var direction = Vector3.ProjectOnPlane(worldDirection, Vector3.up).normalized;
@@ -54,7 +55,7 @@ namespace AmbulanceAR
             float side = Vector3.Dot(direction, right);
             float angle = Mathf.Atan2(side, front) * Mathf.Rad2Deg;
             if (Mathf.Abs(angle) <= Mathf.Clamp(halfAngle, 1, 89)) return DirectionCue.None;
-            if (front < -.001f) return DirectionCue.Behind;
+            if (Mathf.Abs(angle) >= 135f) return DirectionCue.Behind;
             return side < 0 ? DirectionCue.Left : DirectionCue.Right;
         }
 

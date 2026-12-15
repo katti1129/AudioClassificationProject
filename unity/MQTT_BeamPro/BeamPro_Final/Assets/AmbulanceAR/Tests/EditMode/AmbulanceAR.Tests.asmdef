@@ -1,6 +1,6 @@
 {
   "name": "AmbulanceAR.Tests",
-  "references": ["AmbulanceAR.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner", "Unity.TextMeshPro"],
+  "references": ["AmbulanceAR.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner", "Unity.TextMeshPro", "Unity.ugui", "Unity.RenderPipelines.Universal.Runtime", "Unity.InputSystem"],
   "overrideReferences": true,
   "precompiledReferences": ["nunit.framework.dll", "MQTTnet.dll", "Newtonsoft.Json.dll"],
   "includePlatforms": ["Editor"],

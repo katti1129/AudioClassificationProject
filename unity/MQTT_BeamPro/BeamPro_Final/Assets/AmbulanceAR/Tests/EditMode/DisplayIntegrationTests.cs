@@ -38,7 +38,7 @@ namespace AmbulanceAR.Tests
                 Assert.Greater(Vector3.Dot(head.transform.forward, system.direction.WorldDirection), .99);
                 wait = ReceiveClock.Now + .12; while (ReceiveClock.Now < wait) yield return null;
                 system.simulateUnknown = true; Tick(); Assert.False(arrow.arrowRenderer.enabled); Assert.True(alert.warningRoot.activeSelf);
-                Assert.That(alert.warningText.text, Does.Contain("UNKNOWN"));
+                Assert.That(alert.warningText.text, Does.Contain(HudJapaneseText.Unknown));
                 wait = ReceiveClock.Now + .12; while (ReceiveClock.Now < wait) yield return null;
                 system.simulatedDetected = false; Tick(); Assert.False(arrow.arrowRenderer.enabled); Assert.False(alert.warningRoot.activeSelf);
                 wait = ReceiveClock.Now + .12; while (ReceiveClock.Now < wait) yield return null;
@@ -46,7 +46,7 @@ namespace AmbulanceAR.Tests
                 system.pauseSimulatedPackets = true;
                 wait = ReceiveClock.Now + 1.6; while (ReceiveClock.Now < wait) yield return null;
                 Tick(); Assert.False(arrow.arrowRenderer.enabled); Assert.False(alert.warningRoot.activeSelf);
-                Assert.That(alert.connectionText.text, Does.Contain("STALE"));
+                Assert.AreEqual(HudJapaneseText.Waiting, alert.connectionText.text);
                 system.pauseSimulatedPackets = false;
                 Tick(); Assert.True(arrow.arrowRenderer.enabled);
                 // Switch to a disconnected real subscriber: stale simulation must not survive.

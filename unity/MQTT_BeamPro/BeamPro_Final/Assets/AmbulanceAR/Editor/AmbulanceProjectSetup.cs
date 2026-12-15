@@ -84,7 +84,9 @@ namespace AmbulanceAR.Editor
             settings.SupportDevices = new System.Collections.Generic.List<XREALDeviceCategory> { XREALDeviceCategory.XREAL_DEVICE_CATEGORY_REALITY };
             settings.StereoRendering = StereoRenderingMode.SinglePassInstanced;
 #if UNITY_ANDROID
-            settings.InitialInputSource = InputSource.None;
+            settings.InitialInputSource = InputSource.Controller;
+            settings.VirtualController = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Packages/com.xreal.xr/Runtime/Prefabs/XREALVirtualController.prefab");
             settings.SupportMultiResume = false;
             settings.AddtionalPermissions = new System.Collections.Generic.List<string> { "INTERNET", "CAMERA" };
 #endif
@@ -107,6 +109,7 @@ namespace AmbulanceAR.Editor
             camera.GetUniversalAdditionalCameraData().renderPostProcessing = false;
             headObject.AddComponent<AudioListener>();
             origin.Camera = camera; origin.Origin = origin.gameObject; origin.CameraFloorOffsetObject = floor;
+            // 【配置】トラッキング原点は Device(起動時の頭の位置)。床からの高さは使わない
             origin.RequestedTrackingOriginMode = XROrigin.TrackingOriginMode.Device; origin.CameraYOffset = 0;
             var driver = headObject.AddComponent<TrackedPoseDriver>();
             driver.positionInput = new InputActionProperty(new InputAction("Head Position", InputActionType.Value, "<XRHMD>/centerEyePosition", expectedControlType: "Vector3"));
@@ -129,15 +132,19 @@ namespace AmbulanceAR.Editor
             hudObject.transform.SetParent(camera.transform, false);
             var canvas = hudObject.GetComponent<Canvas>(); canvas.renderMode = RenderMode.WorldSpace; canvas.worldCamera = camera;
             var rect = hudObject.GetComponent<RectTransform>(); rect.sizeDelta = new Vector2(900, 230);
+            // 【配置】HUD全体:カメラの子として、目の前 1.4m・上 0.24m に置く(1単位 = 1mm)
             rect.localPosition = new Vector3(0, .24f, 1.4f); rect.localScale = Vector3.one * .001f;
             var alert = hudObject.AddComponent<AmbulanceAlertView>();
             var warning = new GameObject("Warning", typeof(RectTransform)); warning.transform.SetParent(hudObject.transform, false);
+            // 【配置】警告のまとまり:HUD中央 (0, 0)、900×150
             warning.GetComponent<RectTransform>().sizeDelta = new Vector2(900, 150);
             var text = MakeText("Ambulance", warning.transform, new Vector2(820, 135), Vector2.zero, 40);
             // Ambulance silhouette built from simple UI rectangles and wheels.
             AddIcon(warning.transform);
+            // 【配置】警告テキスト:(50, 0)。救急車アイコンの右側
             text.rectTransform.anchoredPosition = new Vector2(50, 0);
             alert.warningRoot = warning; alert.warningText = text;
+            // 【配置】接続状態テキスト:(0, -96) で作り、AudioStatusSceneUpgrade.ConfigureHud で (0, 95) に移す
             alert.connectionText = MakeText("Connection", hudObject.transform, new Vector2(900, 45), new Vector2(0, -96), 20);
             alert.connectionText.color = new Color(.65f, .75f, .8f);
             warning.SetActive(false);
@@ -173,6 +180,7 @@ namespace AmbulanceAR.Editor
             void Part(string name, float x, float y, float w, float h, Color color)
             {
                 var image = new GameObject(name, typeof(RectTransform)).AddComponent<Image>(); image.transform.SetParent(parent, false);
+                // 【配置】救急車アイコンの各部品:警告の左 (-370, 0) を中心に並べる
                 image.rectTransform.anchoredPosition = new Vector2(x - 370, y); image.rectTransform.sizeDelta = new Vector2(w, h); image.color = color; image.raycastTarget = false;
             }
             Part("Body", 0, 0, 58, 34, Color.white); Part("Cab", 37, -4, 22, 26, Color.white);

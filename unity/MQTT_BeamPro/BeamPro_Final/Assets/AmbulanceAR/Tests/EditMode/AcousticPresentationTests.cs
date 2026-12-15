@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace AmbulanceAR.Tests
 {
@@ -16,6 +17,7 @@ namespace AmbulanceAR.Tests
         {
             root = new GameObject("Acoustic view test");
             view = root.AddComponent<AmbulanceAlertView>();
+            view.useJapanese = false; // Preserve coverage of the original English option.
             TMP_Text Text(string name)
             {
                 var text = new GameObject(name).AddComponent<TextMeshPro>();
@@ -101,6 +103,40 @@ namespace AmbulanceAR.Tests
                 head * Vector3.forward, head * Vector3.right, 25));
         }
 
+        [TestCase(0, DirectionCue.None)]
+        [TestCase(44.99f, DirectionCue.None)]
+        [TestCase(45.01f, DirectionCue.Right)]
+        [TestCase(90, DirectionCue.Right)]
+        [TestCase(120, DirectionCue.Right)]
+        [TestCase(134.99f, DirectionCue.Right)]
+        [TestCase(135.01f, DirectionCue.Behind)]
+        [TestCase(180, DirectionCue.Behind)]
+        [TestCase(-135.01f, DirectionCue.Behind)]
+        [TestCase(-134.99f, DirectionCue.Left)]
+        [TestCase(-120, DirectionCue.Left)]
+        [TestCase(-90, DirectionCue.Left)]
+        [TestCase(-45.01f, DirectionCue.Left)]
+        [TestCase(-44.99f, DirectionCue.None)]
+        public void EqualSectorsFollowHeadAcrossBoundaries(float bearing, DirectionCue expected)
+        {
+            foreach (float yaw in new[] { 0f, 137f, 359f })
+            {
+                var head = Quaternion.Euler(0, yaw, 0);
+                var source = Quaternion.Euler(0, yaw + bearing, 0) * Vector3.forward;
+                Assert.AreEqual(expected, SourceGuidance.Evaluate(source,
+                    head * Vector3.forward, head * Vector3.right, 45), $"head={yaw}, bearing={bearing}");
+            }
+        }
+
+        [Test]
+        public void ExactDiagonalBoundariesBelongToFrontOrRear()
+        {
+            Assert.AreEqual(DirectionCue.None, SourceGuidance.Evaluate(new Vector3(1, 0, 1), Vector3.forward, Vector3.right, 45));
+            Assert.AreEqual(DirectionCue.None, SourceGuidance.Evaluate(new Vector3(-1, 0, 1), Vector3.forward, Vector3.right, 45));
+            Assert.AreEqual(DirectionCue.Behind, SourceGuidance.Evaluate(new Vector3(1, 0, -1), Vector3.forward, Vector3.right, 45));
+            Assert.AreEqual(DirectionCue.Behind, SourceGuidance.Evaluate(new Vector3(-1, 0, -1), Vector3.forward, Vector3.right, 45));
+        }
+
         [Test]
         public void UnknownAndUntrackedNeverShowGuidance()
         {
@@ -122,6 +158,62 @@ namespace AmbulanceAR.Tests
             Assert.False(view.guidanceText.gameObject.activeSelf);
             Assert.AreEqual("AUDIO STATUS UNAVAILABLE", view.statusText.text);
             Assert.AreEqual(view.unavailableColor, view.statusText.color);
+        }
+
+        [Test]
+        public void RearArrowReplacesTextAndResetsWhenGuidanceChanges()
+        {
+            var icon = new GameObject("Direction Icon", typeof(RectTransform)).AddComponent<HudDirectionIcon>();
+            icon.transform.SetParent(view.guidanceText.transform, false);
+            view.guidanceIcon = icon;
+            view.Present(State("siren", true), true, true, "live", DirectionCue.Behind, 0);
+            Assert.True(icon.gameObject.activeInHierarchy);
+            Assert.AreEqual("", view.guidanceText.text);
+            Assert.AreEqual(new Vector2(300, 280), icon.rectTransform.sizeDelta);
+            Assert.AreEqual(icon.behindPosition, icon.rectTransform.anchoredPosition);
+            Assert.AreEqual(view.sirenColor, icon.color);
+
+            // Exercise the real generated mesh, including its shaded fold and downward tip.
+            using (var vertices = new VertexHelper())
+            {
+                typeof(HudDirectionIcon).GetMethod("OnPopulateMesh", System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic, null, new[] { typeof(VertexHelper) }, null)
+                    .Invoke(icon, new object[] { vertices });
+                var mesh = new Mesh();
+                try
+                {
+                    vertices.FillMesh(mesh);
+                    Assert.Greater(mesh.vertexCount, 100);
+                    Assert.Greater(mesh.bounds.size.x, 250);
+                    Assert.Greater(mesh.bounds.size.y, 250);
+                    Assert.Less(mesh.bounds.min.y, -125);
+                    Assert.Less(mesh.colors32[0].r, mesh.colors32[mesh.vertexCount - 1].r);
+                }
+                finally { Object.DestroyImmediate(mesh); }
+            }
+
+            view.Present(State("siren", true), true, true, "live", DirectionCue.Right, .1);
+            Assert.AreEqual("TURN RIGHT", view.guidanceText.text);
+            Assert.AreEqual(new Vector2(32, 32), icon.rectTransform.sizeDelta);
+            Assert.AreEqual(new Vector2(165, 0), icon.rectTransform.anchoredPosition);
+            view.Present(State("siren", true), true, true, "live", DirectionCue.None, .2);
+            Assert.False(icon.gameObject.activeInHierarchy);
+        }
+
+        [TestCase("siren", false, true, 270)] // stale / disconnected
+        [TestCase("siren", true, false, 270)] // head tracking lost
+        [TestCase("siren", true, true, -1)] // direction unknown
+        [TestCase("other", true, true, 270)]
+        [TestCase("silence", true, true, 270)]
+        public void RearArrowClearsWhenSourceIsUnavailable(string name, bool fresh, bool tracked, float doa)
+        {
+            var icon = new GameObject("Direction Icon", typeof(RectTransform)).AddComponent<HudDirectionIcon>();
+            icon.transform.SetParent(view.guidanceText.transform, false);
+            view.guidanceIcon = icon;
+            view.Present(State("siren", true), true, true, "live", DirectionCue.Behind, 0);
+            Assert.True(icon.gameObject.activeInHierarchy);
+            view.Present(State(name, name == "siren", doa), fresh, tracked, "status", DirectionCue.Behind, .1);
+            Assert.False(icon.gameObject.activeInHierarchy);
         }
 
         [Test]

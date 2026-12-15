@@ -5,10 +5,16 @@ namespace AmbulanceAR
 {
     public sealed class AmbulanceArrowView : MonoBehaviour
     {
+        // 【配置】前方3D矢印の頭からの水平距離(m)。シーン上の値が優先される
         [Min(.3f)] public float radius = 1.8f;
+        // 【配置】前方3D矢印の目線からの高さ(m)。負の値で目線より下
+        // ※ 35°傾いているので、矢印の先端は中心より約 0.32m(脈動の最大時 0.38m)高くなる
         public float heightOffset = -.25f;
+        // 【配置】矢印の先端を持ち上げる角度(°)。上面を見せるため
         [Range(0, 60)] public float tiltDegrees = 35;
+        // 【大きさ】矢印の基本倍率(メッシュは幅 0.74m × 長さ 1.03m)
         [Min(.1f)] public float baseScale = 1;
+        // 【大きさ】脈動時の最大倍率(baseScale × 1.2 まで大きくなる)
         [Range(1, 2)] public float pulseScale = 1.2f;
         [Min(.1f)] public float pulseSeconds = 1;
         [Min(0)] public float emissionIntensity = 1.5f;
@@ -24,10 +30,14 @@ namespace AmbulanceAR
         {
             arrowRenderer.enabled = visible;
             if (!visible) return;
+            // 【配置】位置 = 頭(目)の位置 + 音源方向 × radius + 上方向 × heightOffset
+            // 頭の位置が基準なので、身長や姿勢によらず目線からの相対位置は同じになる
             transform.position = headPosition + worldDirection * radius + Vector3.up * heightOffset;
             // Raise the tip to expose the broad top face; preserve its world azimuth.
+            // 【配置】向き:音源方向を向け、tiltDegrees だけ先端を上げる
             transform.rotation = Quaternion.LookRotation(worldDirection, Vector3.up) * Quaternion.Euler(-tiltDegrees, 0, 0);
             float pulse = 1 + (pulseScale - 1) * .5f * (1 - Mathf.Cos(time * 2 * Mathf.PI / Mathf.Max(.1f, pulseSeconds)));
+            // 【大きさ】baseScale に脈動 (1 〜 pulseScale) を掛ける
             transform.localScale = Vector3.one * (baseScale * pulse);
             if (properties == null) properties = new MaterialPropertyBlock();
             Color color = confidence >= 80 ? highConfidenceColor : confidence >= 50 ? mediumConfidenceColor : lowConfidenceColor;
