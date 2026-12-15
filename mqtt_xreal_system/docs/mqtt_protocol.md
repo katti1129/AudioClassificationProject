@@ -43,6 +43,8 @@ MQTTコールバックは文字列・単調受信時刻をキューへ入れる�
 
 ## 通信試験
 
+開始・停止操作には別トピック`research/ambulance/v1/state/control/command`と`.../control/status`を追加した。通常の音響JSONは変更しない。セッションID、応答、保持メッセージ拒否の詳細は[Beam Pro遠隔操作](beam_pro_remote_control.md#制御プロトコル)を参照。
+
 Jetsonで既存Mosquitto設定を使用（信頼できる実験LAN向け匿名設定）。
 
 ```bash

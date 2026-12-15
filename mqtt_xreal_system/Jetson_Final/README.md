@@ -19,7 +19,9 @@ python -m mqtt_xreal_system.Jetson_Final.app.realtime_xreal_system \
 
 モデルパスは必須です。元コードのMac専用パスを引き継いで起動しません。`--log-dir` を省略するとCSVはOFF。`--result-ttl 1.0` がAI結果の再送可能な上限秒数です。GUIとCtrl+Cで停止でき、MQTTとログを終了処理します。
 
-GUIではAI状態、Confidence、DOA、RMS、推論パイプライン時間に加え、MQTT接続、AI鮮度、CSV状態・ドロップ数を表示します。デスクトップセッションが必要です。
+GUIではAI状態、Confidence、DOA、RMS、推論パイプライン時間に加え、MQTT接続、AI鮮度、CSV状態・ドロップ数を表示します。既定のGUI実行にはデスクトップセッションが必要です。`--headless`を追加するとGUIなしで同じ推論を実行できます。
+
+Beam Proから開始・停止する場合は、通常の検知Pythonに代えて`python -m mqtt_xreal_system.Jetson_Final.control.service --model ./model/best.keras --broker 127.0.0.1 --log-dir ./experiment_logs`で待ち受けを起動してください。CPU実行が既定で、START後に検知子プロセスを起動します。[AR操作・systemd登録・ログ確認](../docs/beam_pro_remote_control.md)を参照してください。
 
 ReSpeaker USB IDは2886:0018、音声デバイス名にはReSpeakerを含むものを使用。16kHz / mono / 2048サンプルで録音します。PortAudio、libusb、USB権限、Qtの依存ライブラリは既存Jetson環境の設定を利用してください。DOAだけ取得できない場合は音声分類を継続し、−1を送ります。
 

@@ -15,6 +15,10 @@
 
 必要機材はJetson Orin Nano、ReSpeaker USB Mic Array v2.0、Beam Pro、XREAL Air 2 Ultra、固定用ヘルメットと同一Wi-Fi/LANです。
 
+2026-12-03追加：[被験者向けの日本語AR表示とターミナルからの手動起動](docs/japanese_hud.md)。AR内の音響状態・警告・方向案内・接続状態を日本語化しました。本体ボタンを使わず、Jetsonの従来の起動コマンドでも表示できます。
+
+2026-12-02追加：[Beam Pro本体画面からJetsonの検知を開始・停止](docs/beam_pro_remote_control.md)。本体のSTART／STOPを直接タップする方式です。Jetsonに待ち受けサービスを設定し、更新APKをインストールしてください。既存音響MQTTと手動起動も利用できます。制御導入時のPython 27テストとBroker再起動後のlocalhost実通信を確認済み。本体画面への変更では既存Unity 78テストが成功し、追加4テストも修正後の再実行で成功しました。本体画面方式の実機操作は未確認です。
+
 再開後の確認：Jetson既存10テスト成功、Unity21テスト成功（保存済みSceneのPlay Modeを含む）、Android ARM64 APK生成成功・エラー0。既存正常版185ファイルはSHA256一致。実機未接続のためReSpeaker推論／Beam Pro＋Air 2 Ultraの6DoF／Wi-Fi総合確認は未実施です。SDK由来の残る警告は[検証報告](docs/verification.md)に記載しています。
 
 ### 起動の順序
