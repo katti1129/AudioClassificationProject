@@ -331,3 +331,19 @@ audioenv*/
 
 # Unity Android build temporary files
 .utmp/
+
+# Generated simulation heatmap results and test outputs
+/ModelTesting/WavFile/AI_heatmap_results/
+/ModelTesting/WavFile/heatmap_test_outputs/
+
+# Generated training results
+/CudaTrain/Result/
+
+#tmpフォルダを排除
+tmp/
+
+#Experimet(実験)フォルダを排除
+Experiment/
+
+# Generated BTMS simulation outputs
+/Simulation/btms_validation/output/
